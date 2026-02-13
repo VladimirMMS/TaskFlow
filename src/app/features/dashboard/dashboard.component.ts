@@ -6,11 +6,12 @@ import { catchError, finalize, map, shareReplay, switchMap, tap } from 'rxjs/ope
 import { AuthService } from '../../core/auth/auth.service';
 import { TaskService } from '../../core/services/task.service';
 import { Task } from '../../shared/models/task.model';
+import { TaskFilterStatus, TaskFiltersComponent, TaskSortOption } from './components/task-filters/task-filters.component';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, DatePipe],
+  imports: [CommonModule, DatePipe, TaskFiltersComponent],
   template: `
     <section class="dashboard">
       <header class="dashboard__header">
@@ -20,6 +21,12 @@ import { Task } from '../../shared/models/task.model';
         </div>
         <button type="button" (click)="logout()">Logout</button>
       </header>
+
+      <app-task-filters
+        (searchChange)="onSearchChange($event)"
+        (statusChange)="onStatusChange($event)"
+        (sortChange)="onSortChange($event)"
+      />
 
       <div *ngIf="loading$ | async" class="state state--loading" role="status" aria-live="polite">Loading tasks...</div>
       <div *ngIf="error$ | async as error" class="state state--error">{{ error }}</div>
@@ -161,6 +168,9 @@ export class DashboardComponent {
   private readonly pageSubject = new BehaviorSubject<number>(1);
   private readonly loadingSubject = new BehaviorSubject<boolean>(true);
   private readonly errorSubject = new BehaviorSubject<string | null>(null);
+  private readonly searchSubject = new BehaviorSubject<string>('');
+  private readonly statusSubject = new BehaviorSubject<TaskFilterStatus>('all');
+  private readonly sortSubject = new BehaviorSubject<TaskSortOption>('title');
 
   readonly page$ = this.pageSubject.asObservable();
   readonly loading$ = this.loadingSubject.asObservable();
@@ -184,20 +194,63 @@ export class DashboardComponent {
     shareReplay({ bufferSize: 1, refCount: true })
   );
 
-  readonly visibleTasks$ = combineLatest([this.tasks$, this.page$]).pipe(
+  readonly filteredTasks$ = combineLatest([
+    this.tasks$,
+    this.searchSubject.asObservable(),
+    this.statusSubject.asObservable(),
+    this.sortSubject.asObservable()
+  ]).pipe(
+    map(([tasks, search, status, sort]) => {
+      const bySearch = tasks.filter((task) => task.title.toLowerCase().includes(search));
+      const byStatus = bySearch.filter((task) => {
+        if (status === 'completed') {
+          return task.completed;
+        }
+
+        if (status === 'pending') {
+          return !task.completed;
+        }
+
+        return true;
+      });
+
+      return [...byStatus].sort((first, second) => {
+        if (sort === 'title') {
+          return first.title.localeCompare(second.title);
+        }
+
+        return (first.dueDate?.getTime() ?? 0) - (second.dueDate?.getTime() ?? 0);
+      });
+    }),
+    tap(() => this.pageSubject.next(1))
+  );
+
+  readonly visibleTasks$ = combineLatest([this.filteredTasks$, this.page$]).pipe(
     map(([tasks, page]) => {
       const start = (page - 1) * 10;
       return tasks.slice(start, start + 10);
     })
   );
 
-  readonly totalPages$ = this.tasks$.pipe(map((tasks) => Math.max(1, Math.ceil(tasks.length / 10))));
+  readonly totalPages$ = this.filteredTasks$.pipe(map((tasks) => Math.max(1, Math.ceil(tasks.length / 10))));
 
   constructor(
     private readonly taskService: TaskService,
     private readonly authService: AuthService,
     private readonly router: Router
   ) {}
+
+  onSearchChange(search: string): void {
+    this.searchSubject.next(search);
+  }
+
+  onStatusChange(status: TaskFilterStatus): void {
+    this.statusSubject.next(status);
+  }
+
+  onSortChange(sort: TaskSortOption): void {
+    this.sortSubject.next(sort);
+  }
 
   trackByTaskId(_index: number, task: Task): number {
     return task.id;

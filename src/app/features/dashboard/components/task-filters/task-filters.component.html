@@ -1,0 +1,30 @@
+<section class="task-filters" aria-label="Task filters">
+  <div class="task-filters__field">
+    <label class="task-filters__label" for="search">Search by title</label>
+    <input
+      id="search"
+      class="task-filters__control"
+      type="search"
+      [formControl]="searchControl"
+      placeholder="Type to filter tasks"
+      aria-label="Search tasks by title"
+    />
+  </div>
+
+  <div class="task-filters__field">
+    <label class="task-filters__label" for="status">Status</label>
+    <select id="status" class="task-filters__control" [formControl]="statusControl" aria-label="Filter by status">
+      <option value="all">All</option>
+      <option value="completed">Completed</option>
+      <option value="pending">Pending</option>
+    </select>
+  </div>
+
+  <div class="task-filters__field">
+    <label class="task-filters__label" for="sort">Sort by</label>
+    <select id="sort" class="task-filters__control" [formControl]="sortControl" aria-label="Sort tasks">
+      <option value="title">Title</option>
+      <option value="dueDate">Date</option>
+    </select>
+  </div>
+</section>

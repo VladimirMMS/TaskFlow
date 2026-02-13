@@ -12,60 +12,8 @@ export type TaskSortOption = 'title' | 'dueDate';
   selector: 'app-task-filters',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
-  template: `
-    <section class="filters" aria-label="Task filters">
-      <label for="search">Search by title</label>
-      <input id="search" type="search" [formControl]="searchControl" placeholder="Type to filter tasks" />
-
-      <label for="status">Status</label>
-      <select id="status" [formControl]="statusControl">
-        <option value="all">All</option>
-        <option value="completed">Completed</option>
-        <option value="pending">Pending</option>
-      </select>
-
-      <label for="sort">Sort by</label>
-      <select id="sort" [formControl]="sortControl">
-        <option value="title">Title</option>
-        <option value="dueDate">Date</option>
-      </select>
-    </section>
-  `,
-  styles: [
-    `
-      @use 'styles/variables' as *;
-      @use 'styles/mixins' as *;
-
-      .filters {
-        @include card;
-
-        display: grid;
-        gap: $space-2;
-        grid-template-columns: 1fr;
-        margin-bottom: $space-5;
-        padding: $space-4;
-      }
-
-      label {
-        font-size: 0.85rem;
-        color: $color-muted;
-      }
-
-      input,
-      select {
-        border: 1px solid $color-border;
-        border-radius: $radius-sm;
-        padding: $space-2 $space-3;
-      }
-
-      @media (min-width: 768px) {
-        .filters {
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          align-items: end;
-        }
-      }
-    `
-  ]
+  templateUrl: './task-filters.component.html',
+  styleUrls: ['./task-filters.component.scss']
 })
 export class TaskFiltersComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);

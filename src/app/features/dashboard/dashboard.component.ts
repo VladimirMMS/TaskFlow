@@ -13,126 +13,8 @@ import { TaskFilterStatus, TaskFiltersComponent, TaskSortOption } from './compon
   selector: 'app-dashboard',
   standalone: true,
   imports: [CommonModule, TaskFiltersComponent, TaskCardComponent],
-  template: `
-    <section class="dashboard">
-      <header class="dashboard__header">
-        <div>
-          <h1>Task Dashboard</h1>
-          <p>Manage your daily flow with visibility and focus.</p>
-        </div>
-        <button type="button" (click)="logout()">Logout</button>
-      </header>
-
-      <app-task-filters
-        (searchChange)="onSearchChange($event)"
-        (statusChange)="onStatusChange($event)"
-        (sortChange)="onSortChange($event)"
-      />
-
-      <div *ngIf="loading$ | async" class="state state--loading" role="status" aria-live="polite">Loading tasks...</div>
-      <div *ngIf="error$ | async as error" class="state state--error">{{ error }}</div>
-
-      <div class="task-grid" *ngIf="visibleTasks$ | async as tasks">
-        <app-task-card
-          *ngFor="let task of tasks; trackBy: trackByTaskId"
-          [task]="task"
-          (onToggle)="handleToggle($event)"
-          (onDelete)="handleDelete($event)"
-          (onEdit)="handleEdit($event)"
-        />
-      </div>
-
-      <footer class="pagination" *ngIf="totalPages$ | async as totalPages">
-        <button type="button" (click)="previousPage()" [disabled]="(page$ | async) === 1">Previous</button>
-        <span>Page {{ page$ | async }} / {{ totalPages }}</span>
-        <button type="button" (click)="nextPage(totalPages)" [disabled]="(page$ | async) === totalPages">Next</button>
-      </footer>
-    </section>
-  `,
-  styles: [
-    `
-      @use 'styles/variables' as *;
-      @use 'styles/mixins' as *;
-
-      .dashboard {
-        padding: $space-4;
-        max-width: 1200px;
-        margin: 0 auto;
-      }
-
-      .dashboard__header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: $space-6;
-      }
-
-      .dashboard__header h1 {
-        margin: 0 0 $space-2;
-      }
-
-      .dashboard__header p {
-        margin: 0;
-        color: $color-muted;
-      }
-
-      button {
-        border: 0;
-        border-radius: $radius-sm;
-        background: $color-primary;
-        color: #fff;
-        padding: $space-2 $space-4;
-        cursor: pointer;
-        transition: opacity 0.2s ease;
-      }
-
-      button:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
-      }
-
-      .state {
-        margin-bottom: $space-4;
-        padding: $space-3;
-        border-radius: $radius-sm;
-      }
-
-      .state--loading {
-        background: $color-primary-soft;
-      }
-
-      .state--error {
-        color: $color-danger;
-        background: #fee2e2;
-      }
-
-      .task-grid {
-        display: grid;
-        gap: $space-4;
-        grid-template-columns: 1fr;
-      }
-
-      .pagination {
-        margin-top: $space-6;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: $space-4;
-      }
-
-      @media (min-width: 768px) and (max-width: 1024px) {
-        .task-grid {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-      }
-
-      @media (min-width: 1025px) {
-        .task-grid {
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
-      }
-    `
-  ],
+  templateUrl: './dashboard.component.html',
+  styleUrls: ['./dashboard.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DashboardComponent {
@@ -176,10 +58,7 @@ export class DashboardComponent {
     map(([tasks, overrides, deletedIds]) =>
       tasks
         .filter((task) => !deletedIds.includes(task.id))
-        .map((task) => {
-          const override = overrides[task.id];
-          return override ?? task;
-        })
+        .map((task) => overrides[task.id] ?? task)
     )
   );
 
@@ -255,10 +134,7 @@ export class DashboardComponent {
   handleEdit(task: Task): void {
     this.overridesSubject.next({
       ...this.overridesSubject.value,
-      [task.id]: {
-        ...task,
-        title: `${task.title} (edited)`
-      }
+      [task.id]: task
     });
   }
 

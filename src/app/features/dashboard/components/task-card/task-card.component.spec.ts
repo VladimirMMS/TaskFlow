@@ -40,4 +40,21 @@ describe('TaskCardComponent', () => {
 
     expect(component.onToggle.emit).toHaveBeenCalledWith(jasmine.objectContaining({ completed: true }));
   });
+
+  it('should emit onEdit with updated title when saving edit mode', () => {
+    spyOn(component.onEdit, 'emit');
+    const editButton = fixture.nativeElement.querySelector('.task-card__button--secondary') as HTMLButtonElement;
+
+    editButton.click();
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector('.task-card__editor-input') as HTMLInputElement;
+    input.value = 'updated title';
+    input.dispatchEvent(new Event('input'));
+
+    const saveButton = fixture.nativeElement.querySelector('.task-card__button--success') as HTMLButtonElement;
+    saveButton.click();
+
+    expect(component.onEdit.emit).toHaveBeenCalledWith(jasmine.objectContaining({ title: 'updated title' }));
+  });
 });

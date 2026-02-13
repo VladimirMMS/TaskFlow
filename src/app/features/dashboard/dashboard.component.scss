@@ -1,0 +1,97 @@
+@use 'src/styles/variables' as *;
+
+/* Layout */
+.dashboard {
+  padding: $space-4;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.dashboard__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: $space-6;
+  gap: $space-4;
+}
+
+.dashboard__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: $space-4;
+}
+
+.dashboard__pagination {
+  margin-top: $space-6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $space-4;
+}
+
+/* Typography */
+.dashboard__title {
+  margin: 0 0 $space-2;
+}
+
+.dashboard__subtitle {
+  margin: 0;
+  color: $color-muted;
+}
+
+.dashboard__page-indicator {
+  font-weight: 600;
+}
+
+/* States */
+.dashboard__logout,
+.dashboard__pager {
+  border: 0;
+  border-radius: $radius-sm;
+  background: $color-primary;
+  color: #fff;
+  padding: $space-2 $space-4;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.dashboard__logout:disabled,
+.dashboard__pager:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dashboard__state {
+  margin-bottom: $space-4;
+  padding: $space-3;
+  border-radius: $radius-sm;
+}
+
+.dashboard__state--loading {
+  background: $color-primary-soft;
+}
+
+.dashboard__state--error {
+  color: $color-danger;
+  background: #fee2e2;
+}
+
+/* Responsive */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .dashboard__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1025px) {
+  .dashboard__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .dashboard__header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

@@ -1,0 +1,45 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { provideRouter } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
+import { TaskService } from '../../core/services/task.service';
+import { DashboardComponent } from './dashboard.component';
+
+describe('DashboardComponent', () => {
+  let component: DashboardComponent;
+  let fixture: ComponentFixture<DashboardComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [DashboardComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: TaskService,
+          useValue: {
+            getTasks: () => of([])
+          }
+        },
+        {
+          provide: AuthService,
+          useValue: {
+            logout: jasmine.createSpy('logout')
+          }
+        }
+      ]
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(DashboardComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+
+  it('should render dashboard title', () => {
+    const heading = fixture.nativeElement.querySelector('h1') as HTMLHeadingElement;
+    expect(heading.textContent).toContain('Task Dashboard');
+  });
+});

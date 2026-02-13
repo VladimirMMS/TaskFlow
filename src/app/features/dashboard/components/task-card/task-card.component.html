@@ -1,0 +1,67 @@
+<article
+  class="task-card"
+  [class.task-card--completed]="task.completed"
+  [class.task-card--low]="task.priority === 'low'"
+  [class.task-card--medium]="task.priority === 'medium'"
+  [class.task-card--high]="task.priority === 'high'"
+  aria-label="Task card"
+>
+  <header class="task-card__header">
+    <h2 *ngIf="!isEditing" class="task-card__title">{{ task.title }}</h2>
+    <div *ngIf="isEditing" class="task-card__editor" role="group" aria-label="Edit task title">
+      <label class="task-card__editor-label" [attr.for]="'task-title-' + task.id">Title</label>
+      <input
+        [id]="'task-title-' + task.id"
+        class="task-card__editor-input"
+        type="text"
+        [value]="draftTitle"
+        (input)="onDraftTitleChange($event)"
+        (keydown.enter)="saveEdit()"
+        (keydown.escape)="cancelEdit()"
+        aria-label="Task title"
+      />
+    </div>
+    <span class="task-card__priority">{{ task.priority }}</span>
+  </header>
+
+  <p class="task-card__meta">Due {{ task.dueDate | date: 'mediumDate' }}</p>
+
+  <div class="task-card__actions">
+    <label class="task-card__toggle">
+      <input type="checkbox" [checked]="task.completed" (change)="toggleTask($event)" aria-label="Toggle completed" />
+      <span>{{ task.completed ? 'Completed' : 'Pending' }}</span>
+    </label>
+
+    <div class="task-card__buttons">
+      <button
+        *ngIf="!isEditing"
+        class="task-card__button task-card__button--secondary"
+        type="button"
+        (click)="startEdit()"
+      >
+        Edit
+      </button>
+
+      <button
+        *ngIf="isEditing"
+        class="task-card__button task-card__button--success"
+        type="button"
+        [disabled]="!draftTitle.trim()"
+        (click)="saveEdit()"
+      >
+        Save
+      </button>
+
+      <button
+        *ngIf="isEditing"
+        class="task-card__button task-card__button--secondary"
+        type="button"
+        (click)="cancelEdit()"
+      >
+        Cancel
+      </button>
+
+      <button class="task-card__button task-card__button--danger" type="button" (click)="onDelete.emit(task)">Delete</button>
+    </div>
+  </div>
+</article>

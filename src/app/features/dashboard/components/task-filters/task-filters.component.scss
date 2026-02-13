@@ -1,0 +1,42 @@
+@use 'src/styles/variables' as *;
+@use 'src/styles/mixins' as *;
+
+/* Layout */
+.task-filters {
+  @include card;
+
+  display: grid;
+  gap: $space-3;
+  grid-template-columns: 1fr;
+  margin-bottom: $space-5;
+  padding: $space-4;
+}
+
+.task-filters__field {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+/* Typography */
+.task-filters__label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: $color-muted;
+}
+
+/* States */
+.task-filters__control {
+  border: 1px solid $color-border;
+  border-radius: $radius-sm;
+  padding: $space-2 $space-3;
+  background: #fff;
+}
+
+/* Responsive */
+@media (min-width: 768px) {
+  .task-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+  }
+}

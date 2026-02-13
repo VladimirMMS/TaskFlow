@@ -34,6 +34,7 @@
             ],
             "stylePreprocessorOptions": {
               "includePaths": [
+                ".",
                 "src"
               ]
             }
@@ -97,6 +98,7 @@
             ],
             "stylePreprocessorOptions": {
               "includePaths": [
+                ".",
                 "src"
               ]
             }

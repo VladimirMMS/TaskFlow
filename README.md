@@ -1,108 +1,104 @@
 # TaskFlow
 
-TaskFlow is an Angular standalone app focused on typed frontend architecture, custom SCSS, and reactive patterns with RxJS.
+TaskFlow es una aplicacion Angular standalone enfocada en arquitectura frontend tipada, SCSS propio y flujo reactivo con RxJS.
 
-## Tech stack
+## Stack tecnologico
 
-- Angular 20 (compatible with Angular 16+ challenge requirement)
-- Standalone components and functional router APIs
-- RxJS with `BehaviorSubject` for local state
-- SCSS with reusable variables and mixins
-- Jasmine/Karma unit tests
-- JSONPlaceholder mock API
+- Angular 20 (compatible con requisito Angular 16+)
+- Componentes standalone + router funcional
+- RxJS con `BehaviorSubject` para estado local
+- SCSS con variables y mixins reutilizables
+- Unit tests con Jasmine/Karma
+- API mock con JSONPlaceholder
 
-## Run locally
+## Como ejecutar
 
 ```bash
 npm install
 npm start
 ```
 
-Then open `http://localhost:4200`.
+Abrir en `http://localhost:4200`.
 
-Run tests:
+## Como correr tests
 
 ```bash
 npm test
 ```
 
-## Main implementation decisions
+## Decisiones tecnicas principales
 
-- Standalone-first architecture with `app.routes.ts`, lazy route for dashboard (`loadChildren`) and functional guard/interceptor.
-- Simulated auth stores a fake Base64 token in `localStorage`; token is decoded and `exp` validated on each access.
-- `TaskService` maps remote TODO DTOs into typed `Task` domain model and enriches with deterministic `priority` and `dueDate`.
-- Retry strategy uses `retry({ count: 3, delay })` with linear backoff (`retryCount * 300ms`).
-- Dashboard state uses RxJS streams and `BehaviorSubject` for filters, sorting, pagination, and local card actions.
-- UI keeps performance patterns: `OnPush`, `trackBy`, `async` pipe, and lazy loading.
+- Arquitectura standalone-first con `app.routes.ts`, lazy loading para dashboard (`loadChildren`) y guard/interceptor funcionales.
+- Autenticacion simulada: se guarda un token fake en Base64 en `localStorage`, se decodifica y se valida `exp` en cada acceso.
+- `TaskService` mapea DTOs de `/todos` a modelo tipado `Task` y enriquece con `priority` y `dueDate` deterministico.
+- Manejo de errores HTTP con `retry({ count: 3, delay })` y backoff lineal (`retryCount * 300ms`).
+- Estado del dashboard gestionado con flujos RxJS y `BehaviorSubject` para filtros, busqueda, orden, paginacion y acciones locales.
+- Optimizaciones de render: `ChangeDetectionStrategy.OnPush`, `trackBy`, `async` pipe y rutas lazy.
 
-## Project structure
+## Estructura del proyecto
 
 ```text
 src/
- +-- app/
- ¦ +-- core/
- ¦ ¦ +-- auth/
- ¦ ¦ ¦ +-- auth.service.ts
- ¦ ¦ ¦ +-- auth.guard.ts
- ¦ ¦ ¦ +-- auth.interceptor.ts
- ¦ ¦ ¦ +-- auth.service.spec.ts
- ¦ ¦ +-- services/
- ¦ ¦   +-- task.service.ts
- ¦ +-- features/
- ¦ ¦ +-- login/
- ¦ ¦ ¦ +-- login.component.ts
- ¦ ¦ +-- dashboard/
- ¦ ¦   +-- dashboard.component.ts
- ¦ ¦   +-- dashboard.routes.ts
- ¦ ¦   +-- components/
- ¦ ¦     +-- task-card/
- ¦ ¦     ¦ +-- task-card.component.ts
- ¦ ¦     ¦ +-- task-card.component.scss
- ¦ ¦     ¦ +-- task-card.component.spec.ts
- ¦ ¦     +-- task-filters/
- ¦ ¦       +-- task-filters.component.ts
- ¦ +-- shared/
- ¦   +-- models/
- ¦     +-- task.model.ts
- +-- styles/
-   +-- _variables.scss
-   +-- _mixins.scss
++-- app/
+¦   +-- core/
+¦   ¦   +-- auth/
+¦   ¦   ¦   +-- auth.service.ts
+¦   ¦   ¦   +-- auth.guard.ts
+¦   ¦   ¦   +-- auth.interceptor.ts
+¦   ¦   ¦   +-- auth.service.spec.ts
+¦   ¦   +-- services/
+¦   ¦       +-- task.service.ts
+¦   +-- features/
+¦   ¦   +-- login/
+¦   ¦   ¦   +-- login.component.ts
+¦   ¦   ¦   +-- login.component.html
+¦   ¦   ¦   +-- login.component.scss
+¦   ¦   ¦   +-- login.component.spec.ts
+¦   ¦   +-- dashboard/
+¦   ¦       +-- dashboard.component.ts
+¦   ¦       +-- dashboard.component.html
+¦   ¦       +-- dashboard.component.scss
+¦   ¦       +-- dashboard.component.spec.ts
+¦   ¦       +-- dashboard.routes.ts
+¦   ¦       +-- components/
+¦   ¦           +-- task-card/
+¦   ¦           ¦   +-- task-card.component.ts
+¦   ¦           ¦   +-- task-card.component.html
+¦   ¦           ¦   +-- task-card.component.scss
+¦   ¦           ¦   +-- task-card.component.spec.ts
+¦   ¦           +-- task-filters/
+¦   ¦               +-- task-filters.component.ts
+¦   ¦               +-- task-filters.component.html
+¦   ¦               +-- task-filters.component.scss
+¦   ¦               +-- task-filters.component.spec.ts
+¦   +-- shared/
+¦       +-- models/
+¦           +-- task.model.ts
++-- styles/
+    +-- _variables.scss
+    +-- _mixins.scss
 ```
 
-## Challenge questions
+## Respuestas del challenge
 
-### 1) How would you handle real refresh token flow with Azure AD B2C?
+### 1) Como manejarias refresh token real con Azure AD B2C?
 
-- Use Authorization Code + PKCE with MSAL for SPA.
-- Keep access token short-lived and rely on silent token acquisition (`acquireTokenSilent`) via refresh token/session cookie managed by the identity platform.
-- Protect API calls with interceptor that requests fresh access token before request.
-- Handle errors (`interaction_required`) with controlled redirect/popup login.
-- Rotate refresh tokens server-side and enforce conditional access + revoked session handling.
+- Usar Authorization Code Flow + PKCE (MSAL para SPA).
+- Mantener access tokens de vida corta y renovar con `acquireTokenSilent`.
+- Interceptor para solicitar token vigente antes de cada request protegida.
+- Si falla refresh (`interaction_required`), redirigir a login de forma controlada.
+- Aplicar rotacion de refresh token y politicas de seguridad (revocacion de sesion, acceso condicional).
 
-### 2) Which strategy would you use to cache task responses?
+### 2) Que estrategia usarias para cachear respuestas de tareas?
 
-- Start with in-memory cache in `TaskService` using `shareReplay(1)` and TTL invalidation.
-- Add explicit cache bust triggers for mutate operations (toggle/edit/delete) and manual refresh action.
-- For stronger resilience, complement with `IndexedDB`/`localStorage` snapshot and stale-while-revalidate UX.
-- Add ETag/If-None-Match support when backend provides validators.
+- Cache en memoria en `TaskService` con `shareReplay(1)` + TTL.
+- Invalidar cache en operaciones de escritura (toggle/edit/delete) o refresh manual.
+- Extender con `IndexedDB`/`localStorage` para modo resiliente (stale-while-revalidate).
+- Aprovechar ETag/If-None-Match cuando el backend lo soporte.
 
-### 3) How would you implement SSR and what are the benefits?
+### 3) Como implementarias SSR y beneficios?
 
-- Add Angular SSR (`ng add @angular/ssr`) and pre-render key routes.
-- Move data fetch to server render path for initial dashboard shell and critical task list state.
-- Transfer state using `TransferState` to avoid duplicate client requests after hydration.
-- Benefits: faster first paint, better SEO/social previews, improved Core Web Vitals on slow devices, and better perceived performance.
-
-## Commit history
-
-1. `chore: scaffold angular app + strict ts + scss setup`
-2. `feat(auth): add login UI + AuthService fake token storage/expiry`
-3. `feat(auth): add functional guard + route protection + redirect`
-4. `feat(core): add auth interceptor bearer token`
-5. `feat(tasks): add TaskService + retry(3) error handling`
-6. `feat(dashboard): add task dashboard layout + pagination + loading state`
-7. `feat(filters): add filters + search debounce + sorting`
-8. `feat(ui): add TaskCardComponent OnPush + styles + events`
-9. `test(auth): add AuthService unit tests`
-10. `test(task-card): add TaskCardComponent unit tests`
-11. `docs: add README with run steps + technical answers`
+- Integrar Angular SSR (`ng add @angular/ssr`) y pre-render de rutas clave.
+- Resolver data critica del dashboard en servidor para mejorar primer render.
+- Usar `TransferState` para evitar refetch duplicado despues de hidratar.
+- Beneficios: mejor TTFB/FCP percibido, mejor SEO y mejores Core Web Vitals en redes lentas.

@@ -1,0 +1,23 @@
+@use 'styles/variables' as *;
+@use 'styles/mixins' as *;
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(120deg, #f8fafc 0%, #eefbf9 100%);
+  color: $color-text;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+:focus-visible {
+  @include focus-ring;
+}

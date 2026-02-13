@@ -1,4 +1,4 @@
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { BehaviorSubject, combineLatest, of } from 'rxjs';
@@ -6,12 +6,13 @@ import { catchError, finalize, map, shareReplay, switchMap, tap } from 'rxjs/ope
 import { AuthService } from '../../core/auth/auth.service';
 import { TaskService } from '../../core/services/task.service';
 import { Task } from '../../shared/models/task.model';
+import { TaskCardComponent } from './components/task-card/task-card.component';
 import { TaskFilterStatus, TaskFiltersComponent, TaskSortOption } from './components/task-filters/task-filters.component';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, DatePipe, TaskFiltersComponent],
+  imports: [CommonModule, TaskFiltersComponent, TaskCardComponent],
   template: `
     <section class="dashboard">
       <header class="dashboard__header">
@@ -32,14 +33,13 @@ import { TaskFilterStatus, TaskFiltersComponent, TaskSortOption } from './compon
       <div *ngIf="error$ | async as error" class="state state--error">{{ error }}</div>
 
       <div class="task-grid" *ngIf="visibleTasks$ | async as tasks">
-        <article class="task-card" *ngFor="let task of tasks; trackBy: trackByTaskId">
-          <h2>{{ task.title }}</h2>
-          <p>User #{{ task.userId }}</p>
-          <div class="task-meta">
-            <span [class.completed]="task.completed">{{ task.completed ? 'Completed' : 'Pending' }}</span>
-            <span>{{ task.dueDate | date: 'mediumDate' }}</span>
-          </div>
-        </article>
+        <app-task-card
+          *ngFor="let task of tasks; trackBy: trackByTaskId"
+          [task]="task"
+          (onToggle)="handleToggle($event)"
+          (onDelete)="handleDelete($event)"
+          (onEdit)="handleEdit($event)"
+        />
       </div>
 
       <footer class="pagination" *ngIf="totalPages$ | async as totalPages">
@@ -112,34 +112,6 @@ import { TaskFilterStatus, TaskFiltersComponent, TaskSortOption } from './compon
         grid-template-columns: 1fr;
       }
 
-      .task-card {
-        @include card;
-
-        padding: $space-4;
-      }
-
-      .task-card h2 {
-        margin: 0 0 $space-2;
-        font-size: 1rem;
-        text-transform: capitalize;
-      }
-
-      .task-card p {
-        margin: 0 0 $space-3;
-        color: $color-muted;
-      }
-
-      .task-meta {
-        display: flex;
-        justify-content: space-between;
-        font-size: 0.9rem;
-      }
-
-      .completed {
-        color: $priority-low;
-        font-weight: 600;
-      }
-
       .pagination {
         margin-top: $space-6;
         display: flex;
@@ -171,6 +143,8 @@ export class DashboardComponent {
   private readonly searchSubject = new BehaviorSubject<string>('');
   private readonly statusSubject = new BehaviorSubject<TaskFilterStatus>('all');
   private readonly sortSubject = new BehaviorSubject<TaskSortOption>('title');
+  private readonly overridesSubject = new BehaviorSubject<Record<number, Task>>({});
+  private readonly deletedIdsSubject = new BehaviorSubject<number[]>([]);
 
   readonly page$ = this.pageSubject.asObservable();
   readonly loading$ = this.loadingSubject.asObservable();
@@ -194,8 +168,23 @@ export class DashboardComponent {
     shareReplay({ bufferSize: 1, refCount: true })
   );
 
-  readonly filteredTasks$ = combineLatest([
+  readonly effectiveTasks$ = combineLatest([
     this.tasks$,
+    this.overridesSubject.asObservable(),
+    this.deletedIdsSubject.asObservable()
+  ]).pipe(
+    map(([tasks, overrides, deletedIds]) =>
+      tasks
+        .filter((task) => !deletedIds.includes(task.id))
+        .map((task) => {
+          const override = overrides[task.id];
+          return override ?? task;
+        })
+    )
+  );
+
+  readonly filteredTasks$ = combineLatest([
+    this.effectiveTasks$,
     this.searchSubject.asObservable(),
     this.statusSubject.asObservable(),
     this.sortSubject.asObservable()
@@ -250,6 +239,27 @@ export class DashboardComponent {
 
   onSortChange(sort: TaskSortOption): void {
     this.sortSubject.next(sort);
+  }
+
+  handleToggle(task: Task): void {
+    this.overridesSubject.next({
+      ...this.overridesSubject.value,
+      [task.id]: task
+    });
+  }
+
+  handleDelete(task: Task): void {
+    this.deletedIdsSubject.next([...this.deletedIdsSubject.value, task.id]);
+  }
+
+  handleEdit(task: Task): void {
+    this.overridesSubject.next({
+      ...this.overridesSubject.value,
+      [task.id]: {
+        ...task,
+        title: `${task.title} (edited)`
+      }
+    });
   }
 
   trackByTaskId(_index: number, task: Task): number {

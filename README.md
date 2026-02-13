@@ -1,59 +1,108 @@
-# Taskflow
+# TaskFlow
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.2.1.
+TaskFlow is an Angular standalone app focused on typed frontend architecture, custom SCSS, and reactive patterns with RxJS.
 
-## Development server
+## Tech stack
 
-To start a local development server, run:
+- Angular 20 (compatible with Angular 16+ challenge requirement)
+- Standalone components and functional router APIs
+- RxJS with `BehaviorSubject` for local state
+- SCSS with reusable variables and mixins
+- Jasmine/Karma unit tests
+- JSONPlaceholder mock API
 
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Run locally
 
 ```bash
-ng generate component component-name
+npm install
+npm start
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Then open `http://localhost:4200`.
+
+Run tests:
 
 ```bash
-ng generate --help
+npm test
 ```
 
-## Building
+## Main implementation decisions
 
-To build the project run:
+- Standalone-first architecture with `app.routes.ts`, lazy route for dashboard (`loadChildren`) and functional guard/interceptor.
+- Simulated auth stores a fake Base64 token in `localStorage`; token is decoded and `exp` validated on each access.
+- `TaskService` maps remote TODO DTOs into typed `Task` domain model and enriches with deterministic `priority` and `dueDate`.
+- Retry strategy uses `retry({ count: 3, delay })` with linear backoff (`retryCount * 300ms`).
+- Dashboard state uses RxJS streams and `BehaviorSubject` for filters, sorting, pagination, and local card actions.
+- UI keeps performance patterns: `OnPush`, `trackBy`, `async` pipe, and lazy loading.
 
-```bash
-ng build
+## Project structure
+
+```text
+src/
+ +-- app/
+ ¦ +-- core/
+ ¦ ¦ +-- auth/
+ ¦ ¦ ¦ +-- auth.service.ts
+ ¦ ¦ ¦ +-- auth.guard.ts
+ ¦ ¦ ¦ +-- auth.interceptor.ts
+ ¦ ¦ ¦ +-- auth.service.spec.ts
+ ¦ ¦ +-- services/
+ ¦ ¦   +-- task.service.ts
+ ¦ +-- features/
+ ¦ ¦ +-- login/
+ ¦ ¦ ¦ +-- login.component.ts
+ ¦ ¦ +-- dashboard/
+ ¦ ¦   +-- dashboard.component.ts
+ ¦ ¦   +-- dashboard.routes.ts
+ ¦ ¦   +-- components/
+ ¦ ¦     +-- task-card/
+ ¦ ¦     ¦ +-- task-card.component.ts
+ ¦ ¦     ¦ +-- task-card.component.scss
+ ¦ ¦     ¦ +-- task-card.component.spec.ts
+ ¦ ¦     +-- task-filters/
+ ¦ ¦       +-- task-filters.component.ts
+ ¦ +-- shared/
+ ¦   +-- models/
+ ¦     +-- task.model.ts
+ +-- styles/
+   +-- _variables.scss
+   +-- _mixins.scss
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+## Challenge questions
 
-## Running unit tests
+### 1) How would you handle real refresh token flow with Azure AD B2C?
 
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+- Use Authorization Code + PKCE with MSAL for SPA.
+- Keep access token short-lived and rely on silent token acquisition (`acquireTokenSilent`) via refresh token/session cookie managed by the identity platform.
+- Protect API calls with interceptor that requests fresh access token before request.
+- Handle errors (`interaction_required`) with controlled redirect/popup login.
+- Rotate refresh tokens server-side and enforce conditional access + revoked session handling.
 
-```bash
-ng test
-```
+### 2) Which strategy would you use to cache task responses?
 
-## Running end-to-end tests
+- Start with in-memory cache in `TaskService` using `shareReplay(1)` and TTL invalidation.
+- Add explicit cache bust triggers for mutate operations (toggle/edit/delete) and manual refresh action.
+- For stronger resilience, complement with `IndexedDB`/`localStorage` snapshot and stale-while-revalidate UX.
+- Add ETag/If-None-Match support when backend provides validators.
 
-For end-to-end (e2e) testing, run:
+### 3) How would you implement SSR and what are the benefits?
 
-```bash
-ng e2e
-```
+- Add Angular SSR (`ng add @angular/ssr`) and pre-render key routes.
+- Move data fetch to server render path for initial dashboard shell and critical task list state.
+- Transfer state using `TransferState` to avoid duplicate client requests after hydration.
+- Benefits: faster first paint, better SEO/social previews, improved Core Web Vitals on slow devices, and better perceived performance.
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+## Commit history
 
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+1. `chore: scaffold angular app + strict ts + scss setup`
+2. `feat(auth): add login UI + AuthService fake token storage/expiry`
+3. `feat(auth): add functional guard + route protection + redirect`
+4. `feat(core): add auth interceptor bearer token`
+5. `feat(tasks): add TaskService + retry(3) error handling`
+6. `feat(dashboard): add task dashboard layout + pagination + loading state`
+7. `feat(filters): add filters + search debounce + sorting`
+8. `feat(ui): add TaskCardComponent OnPush + styles + events`
+9. `test(auth): add AuthService unit tests`
+10. `test(task-card): add TaskCardComponent unit tests`
+11. `docs: add README with run steps + technical answers`
